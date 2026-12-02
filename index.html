@@ -1,0 +1,163 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><title>Capaciteitsportaal ICTAR prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: een intern hulpmiddel van de gemeente
+   IDEA een rustig zaaksysteem-scherm zoals TOPdesk, met tabbladen per processtap
+   PICTURE het beschikbaarheidsoverzicht per vaardigheid en kwartaal als balken
+   COLOUR wit, inkt #14212b, één ambtelijk blauw #1f5f8b, rood alleen voor tekort
+   TYPE Inter voor alles, gewichten voor hiërarchie
+   LAYOUT kop met rolkeuze, tabbladen, werkvlak; op de telefoon alles onder elkaar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10171d);--panel:light-dark(#f4f6f8,#18222b);--line:light-dark(#d9dee3,#2c3945);--ink:light-dark(#14212b,#e6edf2);--soft:light-dark(#53616d,#a9b6c1);--blue:light-dark(#1f5f8b,#6fb1de);--blueb:light-dark(#e6f0f7,#17324a);--red:light-dark(#b3261e,#ff8a80);--redb:light-dark(#fbe9e7,#3a1d1b);--green:light-dark(#2e7d32,#81c784);--greenb:light-dark(#e8f5e9,#1b3320)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Arial,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);padding-block:18px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0}
+.sub{color:var(--soft);margin:4px 0 0;font-size:14px}
+.role{display:flex;gap:8px;align-items:center;font-size:14px}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:16px}
+nav button{border:0;background:none;font:inherit;font-weight:600;color:var(--soft);padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+main{padding-block:24px 48px}
+.ent{font-size:13px;color:var(--soft);margin:0 0 16px}
+.ent b{color:var(--ink);font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg)}
+.card h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+.btn.ghost{background:none;color:var(--blue);border:1px solid var(--blue)}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.tag.vl{background:var(--blueb);color:var(--blue)}.tag.ok{background:var(--greenb);color:var(--green)}.tag.no{background:var(--redb);color:var(--red)}
+.bars{display:grid;gap:14px}
+.bar{display:grid;grid-template-columns:170px minmax(0,1fr) 120px;gap:12px;align-items:center}
+.track{height:22px;background:var(--panel);border-radius:4px;position:relative;overflow:hidden}
+.fillr{position:absolute;top:0;bottom:0;left:0;background:var(--line)}
+.fillp{position:absolute;top:0;bottom:0;background:var(--blue)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.short{color:var(--red);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--soft);margin:12px 0 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.note{background:var(--panel);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+.msg{font-size:14px;margin-top:10px;color:var(--green);min-height:20px}
+.foot{font-size:13px;color:var(--soft);border-top:1px solid var(--line);padding-block:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}.bar{grid-template-columns:110px minmax(0,1fr);}.bar .num{grid-column:2}}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+<header><div class="wrap">
+<div class="top"><div><h1>Capaciteitsportaal ICTAR</h1><p class="sub">Prototype van het nieuwe aanvraagproces · voorbeeldgegevens, geen echte medewerkers</p></div>
+<div class="role"><label for="rol" style="margin:0">Ik werk als</label><select id="rol"><option>Aanvrager</option><option>Senior</option><option>Teammanager</option><option>PMO</option><option>Stuurgroep</option></select></div></div>
+<nav id="tabs" role="tablist"></nav></div></header>
+<main class="wrap" id="view"></main>
+<div class="wrap foot">Elk scherm toont welke entiteiten uit het informatiemodel (H5) het gebruikt. Wijzigingen blijven bewaard zolang de pagina openstaat.</div>
+<script>
+{
+const Q=['2027-K1','2027-K2','2027-K3','2027-K4'];
+const teams=[{id:'T1',naam:'Informatie & Processen',tm:'Teammanager I&P',senior:'Senior I&P'},{id:'T2',naam:'Beheer generiek',tm:'Teammanager beheer',senior:'Senior beheer'}];
+const vaardigheden=[{id:'V1',naam:'Business analist'},{id:'V2',naam:'Architect'},{id:'V3',naam:'Informatieveiligheid'},{id:'V4',naam:'Testmanagement'},{id:'V5',naam:'Werkplekbeheer'},{id:'V6',naam:'Functioneel beheer'}];
+const medewerkers=[
+{id:'M1',naam:'Anna de Vries',team:'T1',planbaar:28,v:['V1']},{id:'M2',naam:'Bas Jansen',team:'T1',planbaar:28,v:['V1','V4']},
+{id:'M3',naam:'Cem Yildiz',team:'T1',planbaar:24,v:['V2']},{id:'M4',naam:'Dewi Pranoto',team:'T1',planbaar:28,v:['V3']},
+{id:'M5',naam:'Eva Smit',team:'T2',planbaar:28,v:['V5']},{id:'M6',naam:'Frank Bakker',team:'T2',planbaar:20,v:['V5','V6']},
+{id:'M7',naam:'Gwen Mulder',team:'T2',planbaar:28,v:['V6']},{id:'M8',naam:'Hamza El Amrani',team:'T1',planbaar:28,v:['V4']}];
+const regulier={M1:20,M2:30,M3:40,M4:50,M5:70,M6:60,M7:50,M8:30};
+const projecten=[{id:'P-2104',naam:'Vervanging zaaksysteem',fase:'Definitie',pm:'Projectmanager A'},{id:'P-2117',naam:'Digitaal loket parkeren',fase:'Verkenning',pm:'Projectmanager B'},{id:'P-2122',naam:'Datawarehouse 2.0',fase:'Uitvoering',pm:'Projectmanager C'}];
+let aanvragen=[
+{id:'A-31',project:'P-2122',vaardigheid:'V1',soort:'Definitief',uren:16,van:'2027-K1',tot:'2027-K2',formatief:'Binnen',status:'Toegewezen',door:'Projectmanager C',datum:'2026-11-12'},
+{id:'A-32',project:'P-2122',vaardigheid:'V5',soort:'Definitief',uren:12,van:'2027-K1',tot:'2027-K1',formatief:'Binnen',status:'Toegewezen',door:'Projectmanager C',datum:'2026-11-12'},
+{id:'A-33',project:'P-2104',vaardigheid:'V2',soort:'Definitief',uren:12,van:'2027-K1',tot:'2027-K3',formatief:'Binnen',status:'Ingediend',door:'Projectmanager A',datum:'2026-11-25'},
+{id:'A-34',project:'P-2117',vaardigheid:'V3',soort:'Voorlopig',uren:8,van:'2027-K2',tot:'2027-K3',formatief:'Binnen',status:'Voorlopig gereserveerd',door:'BIM\'er',datum:'2026-11-27'}];
+let toewijzingen=[{id:'W-1',aanvraag:'A-31',mw:'M2',uren:16,van:'2027-K1',tot:'2027-K2',door:'Senior I&P',datum:'2026-11-14'},{id:'W-2',aanvraag:'A-32',mw:'M5',uren:8,van:'2027-K1',tot:'2027-K1',door:'Senior beheer',datum:'2026-11-14'}];
+let wijzigingen=[];
+let besluiten=[{id:'B-1',betreft:'A-31',wie:'Senior I&P',rol:'Senior',uitkomst:'Toegewezen aan Bas Jansen',datum:'2026-11-14',toel:'Binnen formatie'},{id:'B-2',betreft:'A-32',wie:'Senior beheer',rol:'Senior',uitkomst:'Toegewezen aan Eva Smit (8 van 12 uur)',datum:'2026-11-14',toel:'Rest volgt na kwartaalsessie'}];
+let tab='aanvragen',sel=null,msg='';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vn=id=>vaardigheden.find(v=>v.id===id).naam, pn=id=>projecten.find(p=>p.id===id).naam, mn=id=>medewerkers.find(m=>m.id===id).naam;
+const today=()=>new Date().toISOString().slice(0,10);
+const inQ=(q,van,tot)=>Q.indexOf(q)>=Q.indexOf(van)&&Q.indexOf(q)<=Q.indexOf(tot);
+const vrijMw=(m,q)=>{const proj=toewijzingen.filter(t=>t.mw===m.id&&inQ(q,t.van,t.tot)).reduce((s,t)=>s+t.uren,0);return Math.round(m.planbaar*(1-regulier[m.id]/100))-proj};
+const role=()=>$('#rol').value;
+const TABS=[['aanvragen','Aanvraag indienen'],['beschikbaar','Beschikbaarheid'],['beoordelen','Beoordelen en toewijzen'],['wijzigen','Wijziging melden'],['log','Besluitenlog']];
+function nav(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-t="${k}">${l}</button>`).join('')}
+function statusTag(s){const c=s==='Toegewezen'||s==='Goedgekeurd'?'ok':s==='Afgewezen'?'no':s.startsWith('Voorlopig')?'vl':'';return `<span class="tag ${c}">${esc(s)}</span>`}
+function vAanvragen(){
+ const canSubmit=role()==='Aanvrager';
+ return `<p class="ent">Gebruikt: <b>Capaciteitsaanvraag</b>, <b>Project</b>, <b>Vaardigheid</b> · processtap 1 en PBS/definitieve aanvraag</p>
+ <div class="grid2"><form class="card" id="fA"><h2>Nieuwe aanvraag</h2>
+ <label for="aP">Project</label><select id="aP">${projecten.map(p=>`<option value="${p.id}">${p.id} ${esc(p.naam)} (${p.fase})</option>`).join('')}</select>
+ <label for="aV">Vaardigheid</label><select id="aV">${vaardigheden.map(v=>`<option value="${v.id}">${esc(v.naam)}</option>`).join('')}</select>
+ <div class="row"><div><label for="aS">Soort</label><select id="aS"><option>Voorlopig</option><option>Definitief</option></select></div><div><label for="aU">Uren per week</label><input id="aU" type="number" min="1" max="40" value="8"></div></div>
+ <div class="row"><div><label for="aVan">Van</label><select id="aVan">${Q.map(q=>`<option>${q}</option>`).join('')}</select></div><div><label for="aTot">Tot en met</label><select id="aTot">${Q.map((q,i)=>`<option ${i===1?'selected':''}>${q}</option>`).join('')}</select></div></div>
+ <label for="aF">Formatie</label><select id="aF"><option>Binnen</option><option>Buiten</option></select>
+ <div class="note">Checklist: zijn informatieveiligheid en testmanagement nodig? Vraag ze dan nu ook aan.</div>
+ <div class="acts"><button class="btn" ${canSubmit?'':'disabled'}>Indienen</button></div>${canSubmit?'':'<p class="sub">Alleen een aanvrager kan indienen. Kies bovenaan "Aanvrager".</p>'}<p class="msg">${esc(msg)}</p></form>
+ <div class="card"><h2>Lopende aanvragen</h2><div class="scroll"><table><thead><tr><th>Nr</th><th>Project</th><th>Vaardigheid</th><th>Uren/wk</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>
+ ${aanvragen.map(a=>`<tr><td>${a.id}</td><td>${esc(pn(a.project))}</td><td>${esc(vn(a.vaardigheid))}</td><td class="num">${a.uren}</td><td class="num">${a.van} – ${a.tot}</td><td>${statusTag(a.soort==='Voorlopig'&&a.status!=='Voorlopig gereserveerd'?'Voorlopig · '+a.status:a.status)}</td><td>${a.soort==='Voorlopig'&&canSubmit?`<button class="btn ghost" data-def="${a.id}">Maak definitief</button>`:''}</td></tr>`).join('')}
+ </tbody></table></div></div></div>`}
+function vBeschikbaar(){
+ const q=$('#qsel')?$('#qsel').value:'2027-K1';
+ const rows=vaardigheden.map(v=>{const mws=medewerkers.filter(m=>m.v.includes(v.id));const tot=mws.reduce((s,m)=>s+m.planbaar,0);const reg=mws.reduce((s,m)=>s+Math.round(m.planbaar*regulier[m.id]/100),0);const proj=toewijzingen.filter(t=>mws.some(m=>m.id===t.mw)&&inQ(q,t.van,t.tot)).reduce((s,t)=>s+t.uren,0);const vraag=aanvragen.filter(a=>a.vaardigheid===v.id&&a.status!=='Toegewezen'&&a.status!=='Afgewezen'&&inQ(q,a.van,a.tot)).reduce((s,a)=>s+a.uren,0);return{v,tot,reg,proj,vrij:tot-reg-proj,vraag}});
+ return `<p class="ent">Gebruikt: <b>Beschikbaarheid</b> (incl. % regulier werk), <b>Medewerker</b>, <b>Vaardigheid</b>, <b>Toewijzing</b> · processtap 2 en kwartaalsessie</p>
+ <div class="card"><div class="top"><h2 style="margin:0">Uren per week per vaardigheid</h2><div class="role"><label for="qsel" style="margin:0">Kwartaal</label><select id="qsel">${Q.map(x=>`<option ${x===q?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <div class="bars" style="margin-top:16px">${rows.map(r=>`<div class="bar"><div><b>${esc(r.v.naam)}</b></div><div class="track"><div class="fillr" style="width:${r.reg/r.tot*100}%"></div><div class="fillp" style="left:${r.reg/r.tot*100}%;width:${r.proj/r.tot*100}%"></div></div><div class="num ${r.vrij<r.vraag?'short':''}">${r.vrij} vrij${r.vraag?` · ${r.vraag} gevraagd`:''}</div></div>`).join('')}</div>
+ <div class="legend"><span><i class="sw" style="background:var(--line)"></i>regulier werk</span><span><i class="sw" style="background:var(--blue)"></i>toegewezen aan projecten</span><span><i class="sw" style="background:var(--panel);border:1px solid var(--line)"></i>vrij</span><span class="short">rood = minder vrij dan gevraagd</span></div></div>`}
+function vBeoordelen(){
+ const open=aanvragen.filter(a=>a.status==='Ingediend'||a.status==='Voorlopig gereserveerd'||a.status==='Akkoord stuurgroep');
+ const a=open.find(x=>x.id===sel)||open[0]; if(a) sel=a.id;
+ const can=['Senior','Teammanager'].includes(role());
+ const kand=a?medewerkers.filter(m=>m.v.includes(a.vaardigheid)).map(m=>({m,vrij:Math.min(...Q.filter(q=>inQ(q,a.van,a.tot)).map(q=>vrijMw(m,q)))})):[];
+ return `<p class="ent">Gebruikt: <b>Capaciteitsaanvraag</b>, <b>Medewerker</b>, <b>Toewijzing</b>, <b>Besluit</b> · processtappen 3, 7 en 8</p>
+ <div class="grid2"><div class="card"><h2>Te beoordelen</h2>${open.length?open.map(x=>`<p style="margin:6px 0"><button class="btn ${x.id===sel?'':'ghost'}" data-sel="${x.id}">${x.id}</button> ${esc(pn(x.project))} · ${esc(vn(x.vaardigheid))} · ${x.uren} u/wk ${statusTag(x.soort)}</p>`).join(''):'<p class="sub">Geen open aanvragen.</p>'}</div>
+ <div class="card">${a?`<h2>${a.id} · ${esc(vn(a.vaardigheid))}, ${a.uren} uur per week, ${a.van} – ${a.tot}</h2>
+ <div class="scroll"><table><thead><tr><th>Medewerker</th><th>Laagste vrije uren in periode</th><th></th></tr></thead><tbody>${kand.map(k=>`<tr><td>${esc(k.m.naam)}</td><td class="num ${k.vrij<a.uren?'short':''}">${k.vrij} u/wk</td><td><button class="btn ghost" data-assign="${k.m.id}" ${can&&a.soort==='Definitief'&&k.vrij>=a.uren?'':'disabled'}>Toewijzen</button></td></tr>`).join('')}</tbody></table></div>
+ ${kand.every(k=>k.vrij<a.uren)?`<div class="note"><b class="short">Tekort.</b> Kies: iemand vrijmaken voor een project met meer prioriteit, later starten, of buitenformatief (inhuur via stuurgroep).</div>`:''}
+ ${a.soort==='Voorlopig'?'<div class="note">Voorlopige aanvraag: alleen reserveren. Toewijzen kan als de aanvrager hem definitief maakt.</div>':''}
+ <label for="toel">Toelichting bij besluit</label><input id="toel" style="width:100%" placeholder="Bijvoorbeeld: binnen formatie">
+ <div class="acts"><button class="btn red" data-reject="${a.id}" ${can||role()==='Stuurgroep'?'':'disabled'}>Afwijzen</button>${a.formatief==='Buiten'?`<button class="btn" data-sg="${a.id}" ${role()==='Stuurgroep'?'':'disabled'}>Inhuur goedkeuren (stuurgroep)</button>`:''}</div>
+ ${can?'':`<p class="sub">Kies bovenaan "Senior" of "Teammanager" om toe te wijzen.</p>`}<p class="msg">${esc(msg)}</p>`:'<p class="sub">Niets te beoordelen.</p>'}</div></div>`}
+function vWijzigen(){
+ const can=role()==='Aanvrager', canB=['Senior','Teammanager','Stuurgroep'].includes(role());
+ const lopend=aanvragen.filter(a=>a.status==='Toegewezen');
+ return `<p class="ent">Gebruikt: <b>Wijzigingsverzoek</b>, <b>Project</b>, <b>Capaciteitsaanvraag</b>, <b>Besluit</b> · processtappen 6, 7 en 8</p>
+ <div class="grid2"><form class="card" id="fW"><h2>Wijziging melden</h2>
+ <label for="wA">Over aanvraag</label><select id="wA">${lopend.map(a=>`<option value="${a.id}">${a.id} ${esc(pn(a.project))} · ${esc(vn(a.vaardigheid))} (${a.van} – ${a.tot})</option>`).join('')}</select>
+ <label for="wS">Soort</label><select id="wS"><option>Uitloop</option><option>Meer uren</option><option>Minder uren (capaciteit vrijgeven)</option><option>Andere rol</option></select>
+ <div class="row"><div><label for="wT">Nieuwe einddatum</label><select id="wT">${Q.map((q,i)=>`<option ${i===2?'selected':''}>${q}</option>`).join('')}</select></div><div><label for="wU">Verschil in uren totaal</label><input id="wU" type="number" value="48"></div></div>
+ <label for="wI">Impact op andere projecten</label><input id="wI" style="width:100%" value="Geen bekend">
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wB" checked> Past binnen het huidige budget</label>
+ <div class="note">Route wordt bepaald door de regel: binnen budget én 80 uur of minder → spoedroute via de senior. Anders beoordeelt het virtueel team en besluit de stuurgroep. (Drempel nog te bevestigen.)</div>
+ <div class="acts"><button class="btn" ${can&&lopend.length?'':'disabled'}>Melden</button></div>${can?'':'<p class="sub">Alleen een aanvrager meldt wijzigingen. Kies bovenaan "Aanvrager".</p>'}<p class="msg">${esc(msg)}</p></form>
+ <div class="card"><h2>Gemelde wijzigingen</h2>${wijzigingen.length?`<div class="scroll"><table><thead><tr><th>Nr</th><th>Soort</th><th>Uren</th><th>Route</th><th>Status</th><th></th></tr></thead><tbody>${wijzigingen.map(w=>`<tr><td>${w.id}<br><span class="sub">${w.aanvraag}</span></td><td>${esc(w.soort)}</td><td class="num">${w.uren}</td><td>${esc(w.route)}</td><td>${statusTag(w.status)}</td><td>${w.status==='Gemeld'?`<button class="btn ghost" data-wok="${w.id}" ${canB&&(w.route==='Spoedroute'?role()!=='Stuurgroep':role()==='Stuurgroep')?'':'disabled'}>Goedkeuren</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">Nog geen wijzigingen. Meld er een om de route te zien.</p>'}</div></div>`}
+function vLog(){return `<p class="ent">Gebruikt: <b>Besluit</b> (de audittrail) · processtap 8</p><div class="card"><h2>Besluitenlog</h2><div class="scroll"><table><thead><tr><th>Nr</th><th>Betreft</th><th>Wie</th><th>Rol</th><th>Uitkomst</th><th>Datum</th><th>Toelichting</th></tr></thead><tbody>${besluiten.slice().reverse().map(b=>`<tr><td>${b.id}</td><td>${b.betreft}</td><td>${esc(b.wie)}</td><td>${esc(b.rol)}</td><td>${esc(b.uitkomst)}</td><td class="num">${b.datum}</td><td>${esc(b.toel)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function besluit(betreft,uitkomst,toel){besluiten.push({id:'B-'+(besluiten.length+1),betreft,wie:role()+' (prototype)',rol:role(),uitkomst,datum:today(),toel:toel||'–'})}
+function render(){nav();$('#view').innerHTML={aanvragen:vAanvragen,beschikbaar:vBeschikbaar,beoordelen:vBeoordelen,wijzigen:vWijzigen,log:vLog}[tab]();msg=''}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.t){tab=d.t;render();return}
+ if(d.sel){sel=d.sel;render();return}
+ if(d.def){const a=aanvragen.find(x=>x.id===d.def);a.soort='Definitief';a.status='Ingediend';msg=a.id+' is nu definitief en staat klaar voor beoordeling.';render();return}
+ if(d.assign){const a=aanvragen.find(x=>x.id===sel);const toel=$('#toel').value;toewijzingen.push({id:'W-'+(toewijzingen.length+1),aanvraag:a.id,mw:d.assign,uren:a.uren,van:a.van,tot:a.tot,door:role(),datum:today()});a.status='Toegewezen';besluit(a.id,'Toegewezen aan '+mn(d.assign),toel);msg=a.id+' toegewezen. Het besluit staat in de log.';render();return}
+ if(d.reject){const a=aanvragen.find(x=>x.id===d.reject);a.status='Afgewezen';besluit(a.id,'Afgewezen',$('#toel').value);msg=a.id+' afgewezen. Het besluit staat in de log.';render();return}
+ if(d.sg){const a=aanvragen.find(x=>x.id===d.sg);a.status='Akkoord stuurgroep';besluit(a.id,'Inhuur goedgekeurd',$('#toel').value);msg='Inhuur goedgekeurd; de senior kan nu toewijzen.';render();return}
+ if(d.wok){const w=wijzigingen.find(x=>x.id===d.wok);w.status='Goedgekeurd';const a=aanvragen.find(x=>x.id===w.aanvraag);if(w.soort==='Uitloop'){a.tot=w.tot;toewijzingen.filter(x=>x.aanvraag===a.id).forEach(x=>x.tot=w.tot)}besluit(w.id,'Wijziging goedgekeurd ('+w.route+')','');msg=w.id+' goedgekeurd; de planning is bijgewerkt.';render()}});
+document.addEventListener('submit',e=>{e.preventDefault();
+ if(e.target.id==='fA'){const van=$('#aVan').value,tot=$('#aTot').value;if(Q.indexOf(tot)<Q.indexOf(van)){msg='De einddatum ligt vóór de startdatum.';render();return}const a={id:'A-'+(31+aanvragen.length),project:$('#aP').value,vaardigheid:$('#aV').value,soort:$('#aS').value,uren:+$('#aU').value,van,tot,formatief:$('#aF').value,status:$('#aS').value==='Voorlopig'?'Voorlopig gereserveerd':'Ingediend',door:'Aanvrager (prototype)',datum:today()};aanvragen.push(a);msg=a.id+' ingediend.';render()}
+ if(e.target.id==='fW'){const uren=+$('#wU').value,binnen=$('#wB').checked;const w={id:'WZ-'+(wijzigingen.length+1),aanvraag:$('#wA').value,soort:$('#wS').value,tot:$('#wT').value,uren,impact:$('#wI').value,route:binnen&&Math.abs(uren)<=80?'Spoedroute':'Virtueel team → stuurgroep',status:'Gemeld'};wijzigingen.push(w);msg=w.id+' gemeld via '+w.route+'.';render()}});
+document.addEventListener('change',e=>{if(e.target.id==='rol'||e.target.id==='qsel')render()});
+render();
+}
+</script>
+</body></html>
